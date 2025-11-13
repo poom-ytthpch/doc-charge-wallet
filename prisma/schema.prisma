@@ -1,0 +1,79 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum TransactionStatus {
+  SUCCESS
+  FAILED
+  PENDING
+  CANCELLED
+}
+
+enum PaymentIntentStatus {
+  SUCCESS
+  FAILED
+  PENDING
+  CANCELLED
+}
+
+model Wallet {
+  id            String          @id @default(cuid())
+  userId        String? // optional เผื่ออนาคตผูกกับ userId
+  mobile        String          @unique
+  balance       Float           @default(0)
+  currency      String          @default("THB")
+  status        String          @default("ACTIVE") // ACTIVE, SUSPENDED, CLOSED
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  Transaction   Transaction[]
+  PaymentIntent PaymentIntent[] // เก็บคำขอจ่ายเงินจาก gateway
+
+  @@index([mobile])
+}
+
+model Transaction {
+  id       String @id @default(cuid())
+  walletId String
+  wallet   Wallet @relation(fields: [walletId], references: [id])
+
+  type        String // "TOPUP" | "WITHDRAW" | "PAYMENT" | "REFUND"
+  amount      Float
+  refId       String? // เช่น paymentIntentId, chargeSessionId
+  description String?
+  status      TransactionStatus @default(PENDING)
+  createdAt   DateTime          @default(now())
+
+  @@index([walletId])
+  @@index([refId])
+}
+
+model PaymentIntent {
+  id       String @id @default(cuid())
+  walletId String
+  wallet   Wallet @relation(fields: [walletId], references: [id])
+
+  gateway      String // เช่น "OMISE", "STRIPE", "SCB"
+  gatewayRefId String? // ID ที่ได้จาก gateway (เช่น charge_id, paymentIntent_id)
+  amount       Float
+  currency     String              @default("THB")
+  method       String // "PROMPTPAY", "CREDIT_CARD", "QR"
+  status       PaymentIntentStatus @default(PENDING) // PENDING, SUCCESS, FAILED
+  createdAt    DateTime            @default(now())
+  confirmedAt  DateTime?
+  failedReason String?
+
+  @@index([walletId])
+  @@index([gatewayRefId])
+}

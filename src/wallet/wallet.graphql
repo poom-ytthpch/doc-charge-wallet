@@ -1,0 +1,41 @@
+scalar Date
+
+type Wallet {
+  id: String
+  mobile: String
+  balance: Float
+  userId: String
+  currency: String
+  status: String
+  createdAt: Date
+  updatedAt: Date
+}
+
+input TopUpRequest {
+  amount: Float!
+}
+
+type CommonResponse {
+  message: String!
+  status: Boolean!
+}
+
+type GetBalanceByMobileResponse {
+  message: String!
+  status: Boolean!
+  data: Wallet!
+}
+
+type TopUpResponse {
+  message: String!
+  status: Boolean!
+  paymentId: String
+}
+
+type Query {
+  getBalance: GetBalanceByMobileResponse!
+}
+
+type Mutation {
+  topUp(input: TopUpRequest!): TopUpResponse!
+}
